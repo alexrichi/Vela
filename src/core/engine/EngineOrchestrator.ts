@@ -1,4 +1,4 @@
-import type { IChartRenderer, VisibleRange } from '../ports/IChartRenderer';
+import type { IChartRenderer, VisibleRange, VisibleRangeOptions } from '../ports/IChartRenderer';
 import type { MarketDataFeed, BarRange, SymbolFacts, SymbolInfo } from '../ports/MarketDataFeed';
 import { tickDecimals } from '../format/numbers';
 import type { ScriptingEngine, ExecutionMarket, VisibleBarRange, BarsChangeReason, PreparedScript } from '../ports/ScriptingEngine';
@@ -2482,8 +2482,8 @@ export class EngineOrchestrator implements IndicatorController, PaneController, 
     }
 
     /** Set the visible time range explicitly (epoch-ms `from`/`to`). */
-    setVisibleRange(range: VisibleRange): void {
-        this.renderer.setVisibleRange(range);
+    setVisibleRange(range: VisibleRange, opts?: VisibleRangeOptions): void {
+        this.renderer.setVisibleRange(range, opts);
     }
 
     /** Pan by a fraction of the visible width (positive ⇒ toward the latest bars).

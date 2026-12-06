@@ -4,6 +4,10 @@ All notable changes to Vela, newest first.
 
 ## [Unreleased]
 
+### Added
+
+- **Sync the visible range from the layout menu.** The Layout menu's SYNC column now has a **Range** switch. Turning it on gives every chart the active chart's visible time range; panning or zooming one chart follows on the others, and each chart keeps its own right margin in bars. The setting is saved with the workspace and its named layouts.
+
 ### Changed
 
 - **Optional layer canvases allocate backing stores only while active.** The native renderer no longer allocates full-viewport bitmap backing stores on mount for optional layers that have nothing to paint — volume, VPVR, user drawings, crosshair, heatmaps, inactive chart types, unmounted native indicators, and SDK renderer layers. Pure multi-instance native indicator types no longer create an idle base layer on mount, and layers whose content turns off or is removed release their backing stores back to zero while keeping their CSS layout box intact. Custom renderer layers can also implement an optional `hasContent(args)` method on `RendererLayerInstance` to skip idle frames and release their canvas automatically when empty.
@@ -18,6 +22,9 @@ All notable changes to Vela, newest first.
 
 - **A zoomed-out heatmap no longer paints a stretch that holds no column.** A heatmap column lasts until its `end`, and the time from there to the next column shows nothing: a period nobody recorded, for example. Zoomed in, that was already so. Zoomed out far enough for several columns to share a pixel, the columns on each side of such a stretch could be drawn as one, and their values ran across it as bands: the last column before it and the first one after, painted over hours where there was nothing. The stretch now stays empty at every zoom, on the GPU and on the canvas painter, and the pointer reads nothing there. Columns are also shared out by the pixels they really cover, so a thin wall beside a long empty stretch keeps its pixel.
 - **Switching the trading session keeps the chart on its bars.** A session switch keeps your zoom and position. When the session you switch to stopped trading earlier than the one on screen, the view kept the old right edge all the same: from all hours to extended hours during a stock's overnight session, the chart showed the hours since the last close as empty space, with the last candles squeezed against the left edge and the price scale fitted to them alone. The view now ends on the newest bar of the session you pick, at the same zoom.
+### Fixed
+
+- **A synced viewport keeps each chart's right margin.** With the range link on, a propagated range ended at the last bar and dropped the follower's right margin in bars. It now keeps each chart's own margin.
 
 ## [0.11.1]
 

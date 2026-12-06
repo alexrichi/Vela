@@ -2675,6 +2675,7 @@
     "workspace.settings.watermark": "Watermark",
     "workspace.sync.crosshair": "Crosshair",
     "workspace.sync.interval": "Interval",
+    "workspace.sync.range": "Range",
     "workspace.sync.style": "Style",
     "workspace.sync.symbol": "Symbol"
 }

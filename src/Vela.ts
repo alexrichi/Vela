@@ -1,4 +1,4 @@
-import type { IChartRenderer, VisibleRange } from './core/ports/IChartRenderer';
+import type { IChartRenderer, VisibleRange, VisibleRangeOptions } from './core/ports/IChartRenderer';
 import type { ScriptingEngine } from './core/ports/ScriptingEngine';
 import type { MarketDataFeed, SymbolFacts } from './core/ports/MarketDataFeed';
 import type { VisibleRangePreset } from './core/visible-range';
@@ -483,8 +483,8 @@ export class Vela {
     }
 
     /** Set the visible time range explicitly (epoch-ms). Use for a custom date range. */
-    setVisibleRange(range: VisibleRange): this {
-        this.orchestrator.setVisibleRange(range);
+    setVisibleRange(range: VisibleRange, opts?: VisibleRangeOptions): this {
+        this.orchestrator.setVisibleRange(range, opts);
         return this;
     }
 

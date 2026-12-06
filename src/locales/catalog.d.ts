@@ -2679,6 +2679,7 @@ export interface VelaCoreMessageCatalog {
     'workspace.settings.watermark': string;
     'workspace.sync.crosshair': string;
     'workspace.sync.interval': string;
+    'workspace.sync.range': string;
     'workspace.sync.style': string;
     'workspace.sync.symbol': string;
 }

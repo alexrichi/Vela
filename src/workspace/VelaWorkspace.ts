@@ -287,6 +287,7 @@ export function declaredOrder(cells: Record<string, unknown> | undefined): strin
 const TEXT = {
     syncSymbol: msg('workspace.sync.symbol', 'Symbol'),
     syncInterval: msg('workspace.sync.interval', 'Interval'),
+    syncRange: msg('workspace.sync.range', 'Range'),
     syncCrosshair: msg('workspace.sync.crosshair', 'Crosshair'),
     syncStyle: msg('workspace.sync.style', 'Style'),
     alert: msg('workspace.alerts.untitled', 'Alert'),
@@ -2750,7 +2751,9 @@ export class VelaWorkspace {
                 const tfMs = timeframeToMs(cell.timeframe);
                 const eps = Number.isFinite(tfMs) ? tfMs / 2 : 0;
                 if (current && rangesWithin(current, range, eps)) continue;
-                cell.chart.setVisibleRange(range);
+                // Keep each follower's own configured right margin (in bars) past the
+                // propagated data range; the origin's range excludes it.
+                cell.chart.setVisibleRange(range, { rightMargin: true });
             }
         } finally {
             this.syncBusy = false;
@@ -3284,6 +3287,7 @@ export class VelaWorkspace {
         return [
             { id: 'symbol', label: this.t(TEXT.syncSymbol), checked: this.syncOpts.symbol === true },
             { id: 'timeframe', label: this.t(TEXT.syncInterval), checked: this.syncOpts.timeframe === true },
+            { id: 'viewport', label: this.t(TEXT.syncRange), checked: this.syncOpts.viewport === true },
             { id: 'crosshair', label: this.t(TEXT.syncCrosshair), checked: this.syncOpts.crosshair === true },
             { id: 'style', label: this.t(TEXT.syncStyle), checked: this.syncOpts.style === true },
         ];
