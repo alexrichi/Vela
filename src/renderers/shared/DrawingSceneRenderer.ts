@@ -80,6 +80,26 @@ function fontSizePx(size: BoxTextSize): number {
     return size === 'auto' ? 12 : namedFontSize(size);
 }
 
+/** Gap between a point-shape marker and its text block. */
+const LABEL_SHAPE_GAP = 2;
+
+function labelShapeRadius(fontPx: number): number {
+    return Math.max(4, fontPx * 0.6);
+}
+
+/**
+ * Center of a point-shape label's text block: outside the marker, away from
+ * the bar. `abovebar`/`bottom` place the text above the marker; `belowbar`/
+ * `top`/`price` place it below, matching `plotshape`'s location semantics.
+ */
+function pointLabelTextY(yloc: DrawingLabel['yloc'], py: number, fontPx: number, text: string): number {
+    const lines = text.split('\n').length;
+    const blockH = fontPx * 1.25 * lines;
+    const above = yloc === 'abovebar' || yloc === 'bottom';
+    const distance = labelShapeRadius(fontPx) + LABEL_SHAPE_GAP + blockH / 2;
+    return above ? py - distance : py + distance;
+}
+
 /**
  * Whether any painted part of a line — anchor segment plus its `extend`
  * projection — crosses the visible bar window `[lo, hi]` (logical x). A vertical
@@ -515,9 +535,12 @@ export class DrawingSceneRenderer {
 
             if (this.isPointShape(lb.style)) {
                 if (!lb.noFill) this.drawLabelShape(ctx, lb.style, px, py, fontPx, color);
-                if (lb.text) this.drawLabelText(ctx, lb, px, py + fontPx, fontPx);
+                if (lb.text) {
+                    const textY = pointLabelTextY(lb.yloc, py, fontPx, lb.text);
+                    this.drawLabelText(ctx, lb, px, textY, fontPx);
+                }
                 if (lb.tooltip) {
-                    const r = Math.max(4, fontPx * 0.6) + 3;
+                    const r = labelShapeRadius(fontPx) + 3;
                     this.tipRegions.push({ left: px - r, top: py - r, right: px + r, bottom: py + r, text: lb.tooltip });
                 }
             } else if (lb.style === 'none' || lb.style === 'text_outline') {
@@ -585,7 +608,7 @@ export class DrawingSceneRenderer {
     }
 
     private drawLabelShape(ctx: CanvasRenderingContext2D, style: DrawingLabel['style'], cx: number, cy: number, fontPx: number, color: string): void {
-        const r = Math.max(4, fontPx * 0.6);
+        const r = labelShapeRadius(fontPx);
         ctx.fillStyle = color;
         ctx.strokeStyle = color;
         ctx.lineWidth = Math.max(1, r * 0.3);
@@ -607,7 +630,6 @@ export class DrawingSceneRenderer {
                 ctx.fill();
                 break;
             case 'triangleup':
-            case 'arrowup':
                 ctx.moveTo(cx, cy - r);
                 ctx.lineTo(cx + r, cy + r);
                 ctx.lineTo(cx - r, cy + r);
@@ -615,10 +637,31 @@ export class DrawingSceneRenderer {
                 ctx.fill();
                 break;
             case 'triangledown':
-            case 'arrowdown':
                 ctx.moveTo(cx, cy + r);
                 ctx.lineTo(cx + r, cy - r);
                 ctx.lineTo(cx - r, cy - r);
+                ctx.closePath();
+                ctx.fill();
+                break;
+            case 'arrowup':
+                ctx.moveTo(cx, cy - r);
+                ctx.lineTo(cx + r * 0.8, cy - r * 0.2);
+                ctx.lineTo(cx + r * 0.3, cy - r * 0.2);
+                ctx.lineTo(cx + r * 0.3, cy + r);
+                ctx.lineTo(cx - r * 0.3, cy + r);
+                ctx.lineTo(cx - r * 0.3, cy - r * 0.2);
+                ctx.lineTo(cx - r * 0.8, cy - r * 0.2);
+                ctx.closePath();
+                ctx.fill();
+                break;
+            case 'arrowdown':
+                ctx.moveTo(cx, cy + r);
+                ctx.lineTo(cx + r * 0.8, cy + r * 0.2);
+                ctx.lineTo(cx + r * 0.3, cy + r * 0.2);
+                ctx.lineTo(cx + r * 0.3, cy - r);
+                ctx.lineTo(cx - r * 0.3, cy - r);
+                ctx.lineTo(cx - r * 0.3, cy + r * 0.2);
+                ctx.lineTo(cx - r * 0.8, cy + r * 0.2);
                 ctx.closePath();
                 ctx.fill();
                 break;
