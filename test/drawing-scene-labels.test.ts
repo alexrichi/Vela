@@ -33,6 +33,7 @@ function setOf(labels: DrawingLabel[]): DrawingSet {
 /** Records every fillText with the font/textAlign active at call time. */
 function recordingCtx() {
     const texts: Array<{ text: string; x: number; y: number; font: string; align: string }> = [];
+    const points: Array<[number, number]> = [];
     let font = '';
     let align = 'start';
     const ctx = {
@@ -56,8 +57,12 @@ function recordingCtx() {
         restore() {},
         beginPath() {},
         closePath() {},
-        moveTo() {},
-        lineTo() {},
+        moveTo(x: number, y: number) {
+            points.push([x, y]);
+        },
+        lineTo(x: number, y: number) {
+            points.push([x, y]);
+        },
         arcTo() {},
         arc() {},
         rect() {},
@@ -73,14 +78,16 @@ function recordingCtx() {
         },
         measureText: () => ({ width: 10 }),
     };
-    return { ctx: ctx as unknown as CanvasRenderingContext2D, texts };
+    return { ctx: ctx as unknown as CanvasRenderingContext2D, texts, points };
 }
 
-function paint(labels: DrawingLabel[]) {
-    const scene = new DrawingSceneRenderer({ timeToLogical: (ms) => ms, barAt: () => null, theme }, setOf(labels));
+type BarAt = () => { high: number; low: number } | null;
+
+function paint(labels: DrawingLabel[], barAt: BarAt = () => null) {
+    const scene = new DrawingSceneRenderer({ timeToLogical: (ms) => ms, barAt, theme }, setOf(labels));
     const rec = recordingCtx();
     scene.render(rec.ctx, 800, 400, xOf, yOf);
-    return { scene, texts: rec.texts };
+    return { scene, texts: rec.texts, points: rec.points };
 }
 
 // Bubble geometry at the defaults: text width 10 → w = 22 (padX 6), h = 25.5 (lineH 17.5 + padY 8),
@@ -163,5 +170,73 @@ describe('labels — tooltip hit regions', () => {
         scene.setSet(setOf([label({})]));
         scene.render(rec.ctx, 800, 400, xOf, yOf);
         expect(scene.labelTipRegions()).toHaveLength(0);
+    });
+});
+
+describe('point shape labels — text placement', () => {
+    const NORMAL = 14; // default size → 14px, line height 17.5
+    const R = Math.max(4, NORMAL * 0.6);
+    const LINE_H = NORMAL * 1.25;
+    const GAP = 2;
+    const bar = (): { high: number; low: number } => ({ high: 100, low: 100 });
+
+    it('abovebar text sits above the marker without overlap', () => {
+        const { texts } = paint(
+            [label({ style: 'triangleup', yloc: 'abovebar', text: 'Bearish Harami' })],
+            bar,
+        );
+        expect(texts).toHaveLength(1);
+        // Marker at 100 - 14 = 86; its top is 86 - R.
+        expect(texts[0]!.y).toBeCloseTo(86 - R - GAP - LINE_H / 2);
+        expect(texts[0]!.y + LINE_H / 2).toBeLessThanOrEqual(86 - R - GAP + 1e-6);
+    });
+
+    it('belowbar text sits below the marker without overlap', () => {
+        const { texts } = paint(
+            [label({ style: 'triangleup', yloc: 'belowbar', text: 'Bullish Harami' })],
+            bar,
+        );
+        expect(texts).toHaveLength(1);
+        expect(texts[0]!.y).toBeCloseTo(114 + R + GAP + LINE_H / 2);
+        expect(texts[0]!.y - LINE_H / 2).toBeGreaterThanOrEqual(114 + R + GAP - 1e-6);
+    });
+
+    it('keeps a multiline block clear of the marker on both sides', () => {
+        const above = paint(
+            [label({ style: 'triangledown', yloc: 'abovebar', text: 'CAT\nSweep' })],
+            bar,
+        ).texts;
+        expect(above).toHaveLength(2);
+        const aboveBottom = above[above.length - 1]!.y + LINE_H / 2;
+        expect(aboveBottom).toBeLessThanOrEqual(86 - R - GAP + 1e-6);
+
+        const below = paint(
+            [label({ style: 'triangleup', yloc: 'belowbar', text: 'Bullish\nHarami' })],
+            bar,
+        ).texts;
+        expect(below).toHaveLength(2);
+        const belowTop = below[0]!.y - LINE_H / 2;
+        expect(belowTop).toBeGreaterThanOrEqual(114 + R + GAP - 1e-6);
+    });
+
+    it('points pane-edge markers inward and keeps price markers below', () => {
+        const top = paint([label({ style: 'circle', yloc: 'top', y: 100, text: 'T' })]).texts;
+        expect(top[0]!.y).toBeCloseTo(14 + R + GAP + LINE_H / 2);
+        const bottom = paint([label({ style: 'circle', yloc: 'bottom', y: 100, text: 'B' })]).texts;
+        expect(bottom[0]!.y).toBeCloseTo(400 - 14 - R - GAP - LINE_H / 2);
+        const price = paint([label({ style: 'circle', yloc: 'price', y: 100, text: 'P' })]).texts;
+        expect(price[0]!.y).toBeCloseTo(100 + R + GAP + LINE_H / 2);
+    });
+});
+
+describe('point shape markers — arrows vs triangles', () => {
+    const pathPoints = (style: DrawingLabel['style']): number =>
+        paint([label({ style, text: undefined, yloc: 'price', y: 100 })]).points.length;
+
+    it('draws arrow styles with a stem, separate from triangles', () => {
+        expect(pathPoints('arrowup')).toBe(7);
+        expect(pathPoints('arrowdown')).toBe(7);
+        expect(pathPoints('triangleup')).toBe(3);
+        expect(pathPoints('triangledown')).toBe(3);
     });
 });
