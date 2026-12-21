@@ -292,6 +292,12 @@ export class DrawingSettingsPopup {
     setTheme(theme: VelaTheme): void {
         this.theme = theme;
         this.panel.setTheme(theme);
+        // The open bar carries its background and ink inline from open(), so re-theme it in place.
+        if (this.el) {
+            this.el.style.background = theme.background;
+            this.el.style.color = theme.textColor;
+            applyChromeTokens(this.el, theme);
+        }
     }
 
     isOpen(): boolean {

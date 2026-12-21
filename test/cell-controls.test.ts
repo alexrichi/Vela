@@ -149,6 +149,13 @@ describe('CellControls — button set and gating', () => {
         expect(cluster(host).style.transform).toBe('translateX(-50%)');
     });
 
+    it('uses the theme surface and border ring, not a fixed dark scrim', () => {
+        const host = makeHost();
+        new CellControls(host as never, makeDeps());
+        expect(cluster(host).style.background).toBe('var(--vela-surface-elev)');
+        expect(cluster(host).style.boxShadow).toBe('inset 0 0 0 1px var(--vela-border)');
+    });
+
     it('builds drag / zoom out / zoom in / maximize / reset on a multi-cell grid', () => {
         const host = makeHost();
         new CellControls(host as never, makeDeps());
