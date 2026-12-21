@@ -11,7 +11,7 @@ import { describe, it, expect, beforeAll, afterEach } from 'vitest';
 };
 
 import { createDrawing, type Drawing, type SerializedDrawing } from '../src/core/drawings';
-import { DARK_THEME } from '../src/core/theme';
+import { DARK_THEME, LIGHT_THEME } from '../src/core/theme';
 import type { DrawingActionView } from '../src/core/ports/IChartRenderer';
 import { DrawingSettingsPopup, type SettingsActions } from '../src/renderers/native/drawings/DrawingSettingsPopup';
 import { registerDrawingAction, unregisterDrawingAction, drawingActions, drawingActionsProviderFor } from '../src/widget/contributions';
@@ -200,6 +200,29 @@ describe('drawing actions: the toolbar and the settings dialog', () => {
         new DrawingSettingsPopup(host, DARK_THEME).open([a, b], null, actionsWith([view({}, [])], a));
         expect(host.querySelector('.vela-dpop')).not.toBeNull();
         expect(host.querySelector('[data-drawing-action]')).toBeNull();
+    });
+
+    it('an open toolbar re-themes in place when the theme changes', () => {
+        const host = document.createElement('div');
+        document.body.append(host);
+        const d = line();
+        const popup = new DrawingSettingsPopup(host, DARK_THEME);
+        popup.open([d], null, actionsWith([], d));
+        const bar = host.querySelector<HTMLElement>('.vela-dpop')!;
+        expect(bar.style.background).toBe('rgb(21, 22, 25)');
+        expect(bar.style.color).toBe('rgb(178, 181, 190)');
+
+        popup.setTheme(LIGHT_THEME);
+        expect(popup.isOpen()).toBe(true);
+        expect(host.querySelector('.vela-dpop')).toBe(bar);
+        expect(bar.style.background).toBe('rgb(255, 255, 255)');
+        expect(bar.style.color).toBe('rgb(30, 41, 59)');
+
+        popup.setTheme(DARK_THEME);
+        expect(host.querySelector('.vela-dpop')).toBe(bar);
+        expect(bar.style.background).toBe('rgb(21, 22, 25)');
+        expect(bar.style.color).toBe('rgb(178, 181, 190)');
+        popup.destroy();
     });
 
     it('the settings dialog shows the action in its footer, ahead of Cancel', async () => {

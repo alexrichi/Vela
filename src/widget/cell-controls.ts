@@ -3,7 +3,7 @@
 // handle to move the chart within the grid, zoom out / zoom in, maximize-or-
 // restore, and reset view. Revealed by cursor proximity, the same affordance as
 // the renderer's scroll-to-realtime button, and styled like the pane clusters
-// (a neutral scrim pill over chart content).
+// (themed surface pill over chart content).
 import { icon } from '../core/icons';
 import { msg } from '../core/i18n/message';
 import { textOf } from '../core/i18n/text';
@@ -25,9 +25,10 @@ const CONTROLS_BOTTOM_PX = TIME_AXIS_H + 12;
 /** Cluster height incl. padding (20px buttons + 2px padding each side). */
 const CLUSTER_H = 24;
 
-/** The cluster's scrim pill — floats over chart content, so a neutral darkening
- *  rather than a themed surface (same value as the pane clusters). */
-const CLUSTER_PILL = 'rgba(0,0,0,0.65)';
+/** The cluster's surface pill and ring — floats over chart content, so it follows
+ *  the theme tokens (same values as the pane clusters). */
+const CLUSTER_PILL = 'var(--vela-surface-elev)';
+const CLUSTER_RING = 'inset 0 0 0 1px var(--vela-border)';
 
 /**
  * CSS `left` that centers the cluster on the plot (candles), not the full cell.
@@ -139,6 +140,7 @@ export class CellControls {
             padding: '2px',
             borderRadius: 'var(--vela-radius-md)',
             background: CLUSTER_PILL,
+            boxShadow: CLUSTER_RING,
             pointerEvents: 'auto',
         });
         // Hover on the HOST (not a canvas child) so moving the cursor onto the cluster —

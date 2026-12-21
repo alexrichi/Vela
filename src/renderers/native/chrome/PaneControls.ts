@@ -54,9 +54,10 @@ const STYLE_ID = 'vela-pane-controls';
 /** The cluster's glyph size. Icons inherit it from the slot, so it is set once in CSS. */
 const ICON_PX = 12;
 
-/** The cluster's scrim pill. It floats over CHART CONTENT (candles of any color), not over a
- *  panel, so it stays a neutral darkening rather than a themed surface. */
-const CLUSTER_PILL = 'rgba(0,0,0,0.65)';
+/** The cluster's surface pill and ring. It floats over CHART CONTENT (candles of any color), not
+ *  over a panel, so it follows the theme tokens (elevated surface + border). */
+const CLUSTER_PILL = 'var(--vela-surface-elev)';
+const CLUSTER_RING = 'inset 0 0 0 1px var(--vela-border)';
 
 /** Hover/active states as CSS, so they can never lag behind a pointer or drift from the
  *  tokens (the buttons only carry their per-instance color/opacity inline). */
@@ -138,6 +139,7 @@ export class PaneControls {
                     padding: '2px',
                     borderRadius: 'var(--vela-radius-md)',
                     background: CLUSTER_PILL,
+                    boxShadow: CLUSTER_RING,
                     pointerEvents: 'auto',
                 });
                 this.root.appendChild(cluster);
@@ -198,7 +200,7 @@ export class PaneControls {
         b.dataset.role = opts.role;
         const selected = opts.selected === true;
         // Selected (e.g. the expand toggle of a collapsed pane) is an inverse chip, fully
-        // opaque — it must read on its own, without the cluster's dark pill behind it.
+        // opaque — it must read on its own, without the cluster pill behind it.
         // Ink lives in the stylesheet (muted at rest, bright on hover, inverse when selected);
         // only the disabled fade stays inline.
         b.className = selected ? 'vela-pc-btn vela-pc-on' : 'vela-pc-btn';
@@ -235,11 +237,12 @@ export class PaneControls {
                 : `${p.top + 4}px`;
             cluster.style.display = visible ? 'flex' : 'none';
             if (!visible) continue;
-            // Without hover only the state chip shows, standalone: drop the dark pill so the white
+            // Without hover only the state chip shows, standalone: drop the pill and ring so the
             // chip reads on its own. Its siblings stay laid out (visibility:hidden, not display:none)
             // so the chip keeps the exact slot it occupies once the full cluster reveals on hover.
             const soloChip = stateChipRole != null && !hovered;
             cluster.style.background = soloChip ? 'transparent' : CLUSTER_PILL;
+            cluster.style.boxShadow = soloChip ? 'none' : CLUSTER_RING;
             for (const child of cluster.children) {
                 const btn = child as HTMLElement;
                 btn.style.display = 'inline-flex';
